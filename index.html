@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Life Solver — ဘဝအခက်အခဲ ဖြေရှင်းရေး</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182234;
+      --border: #263248;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 40%),
+                  radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.12), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 48px;
+      line-height: 1.55;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .tabs-wrap {
+      max-width: 820px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, #0284c7, #7e22ce);
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.25);
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+
+    .section-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.12));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-banner h2 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+    }
+
+    .section-banner p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-cards {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .problem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .problem-card:hover,
+    .problem-card.selected {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .problem-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: #fff;
+    }
+
+    .problem-desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .solver-panel {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .solver-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .solver-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #fff;
+    }
+
+    .close-btn {
+      background: #1f2937;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .option-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .opt-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1320;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .opt-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border-color: #38bdf8;
+    }
+
+    .detail-box {
+      background: #0c121e;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .block-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .lbl-do { color: var(--good); }
+    .lbl-dont { color: var(--danger); }
+    .lbl-time { color: var(--warn); }
+    .lbl-say { color: #38bdf8; }
+    .lbl-avoid-say { color: #f87171; }
+
+    ul.clean-list {
+      margin: 0 0 14px;
+      padding-left: 18px;
+    }
+
+    ul.clean-list li {
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    .script-card {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid #38bdf8;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    .avoid-card {
+      background: rgba(239, 68, 68, 0.08);
+      border-left: 3px solid #ef4444;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>SAN LIFE SOLVER</h1>
+        <span class="tag">PROBLEM → OPTIONS</span>
+      </div>
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="ပြဿနာ ရှာရန် — ဥပမာ အလုပ်ပင်ပန်း၊ စိတ်တို၊ ငွေမလောက်၊ အချစ်ရေး..." />
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-wrap" id="categoryTabs"></nav>
+
+  <main class="container">
+    <div class="section-banner" id="categoryBanner"></div>
+    <div class="grid-cards" id="problemsGrid"></div>
+    <div id="solverContainer"></div>
+  </main>
+
+  <script>
+    const DATA = [
+      {
+        id: "family",
+        name: "မိသားစု",
+        subtitle: "အိမ်တွင်းဆက်ဆံရေး၊ မိဘ/ညီအစ်ကိုမောင်နှမ၊ အိမ်စရိတ်နဲ့ တာဝန်ဝတ္တရားများ",
+        problems: [
+          {
+            id: "fam-misunderstanding",
+            title: "မိသားစုနဲ့ စကားများ / နားလည်မှု လွဲနေချိန်",
+            desc: "စိတ်ဆတ်နေတဲ့အချိန် အိမ်တွင်းတင်းမာမှုကို မကြီးထွားအောင် ထိန်းညှိနည်းများ",
+            options: [
+              {
+                label: "Option 1: စိတ်အေးအောင် ခဏရပ်နည်း",
+                timing: "စိတ်တိုနေချိန်၊ အသံမြင့်လာချိန် (ချက်ချင်း ပြန်မပြောသင့်သော အချိန်)",
+                doList: [
+                  "အခန်းထဲ ခဏဝင်တာ ဒါမှမဟုတ် အပြင်ဘက် ၅–၁၀ မိနစ် လမ်းလျှောက်ထွက်ပြီး အသက်ပြင်းပြင်း ရှူပါ။",
+                  "ကိုယ့်ဘက်က မှန်နေရင်တောင် အသံတိုးပြီး အေးအေးဆေးဆေး ပြန်ပြောဖို့ စောင့်ပါ။",
+                  "စိတ်ပြေပြီးမှ အဓိက ပြဿနာကို တစ်ချက်ချင်း ပြန်ညှိပါ။"
+                ],
+                dontList: [
+                  "အတိတ်က အမှားဟောင်းတွေကို ပြန်ဆွဲထုတ်ပြီး အပြစ်တင်တာမျိုး မလုပ်ပါနဲ့။",
+                  "တံခါးဆောင့်ပိတ်တာ၊ ဖုန်းပစ်ချတာမျိုး စိတ်လိုက်မာန်ပါ မတုံ့ပြန်ပါနဲ့။"
+                ],
+                sayGood: [
+                  "“အခု ငါ စိတ်နည်းနည်း တိုနေလို့ ခဏနားပြီးမှ အေးအေးဆေးဆေး ပြန်ပြောရအောင်နော်။”",
+                  "“ငါ့ရည်ရွယ်ချက်က မကောင်းတာ မဟုတ်ပါဘူး၊ ဒီလိုဖြစ်သွားတာကိုတော့ စိတ်မကောင်းဘူး။”"
+                ],
+                sayAvoid: [
+                  "“ဘယ်တော့မှ နားမလည်ဘူးလား၊ ငါပင်ပန်းတာကို ဘယ်သူမှ မသိဘူး။”"
+                ]
+              },
+              {
+                label: "Option 2: အကျိုးအကြောင်း ရှင်းပြညှိနှိုင်းနည်း",
+                timing: "နှစ်ဖက်စလုံး စိတ်နည်းနည်း အေးသွားတဲ့ ညနေ/ညပိုင်း အေးဆေးချိန်",
+                doList: [
+                  "ကိုယ်ဘာကြောင့် ဒီလိုလုပ်ခဲ့ရတယ်ဆိုတဲ့ အကြောင်းရင်းကို ရှင်းရှင်းလင်းလင်း ပြောပြပါ။",
+                  "သူတို့ ဘာကို စိုးရိမ်နေလဲဆိုတာကို ကြားဖြတ်မပြောဘဲ နားထောင်ပေးပါ။",
+                  "နောက်တစ်ခါ မဖြစ်အောင် ဘယ်လို ညှိကြမလဲဆိုတဲ့ အဖြေတစ်ခု ထုတ်ပါ။"
+                ],
+                dontList: [
+                  "“ငါက လူကြီး/ငယ်လို့ အလျှော့ပေးရမယ်” ဆိုပြီး အတွင်းထဲမှာ တိတ်တိတ်လေး ခံစားချက် မသိုဝှက်ထားပါနဲ့။"
+                ],
+                sayGood: [
+                  "“အခုလို ဖြစ်သွားတဲ့အတွက် ဘာတွေ ဆက်လုပ်ရင် အဆင်ပြေမယ်လို့ ထင်လဲ။”"
+                ],
+                sayAvoid: [
+                  "“ကြိုက်သလိုသာ ထင်တော့၊ နောက်ဆို ဘာမှ မပြောတော့ဘူး။”"
+                ]
+              }
+            ]
+          },
+          {
+            id: "fam-burden",
+            title: "မိသားစုတာဝန်နဲ့ ကိုယ့်အနာဂတ်ကြား ဖိအားများနေချိန်",
+            desc: "အိမ်ကိုလည်း ထောက်ပံ့ရင်း ကိုယ့်ခြေထောက်ပေါ်ကိုယ် ရပ်တည်ဖို့ မျှတအောင် စီမံနည်း",
+            options: [
+              {
+                label: "Option 1: အစွမ်းအစအလိုက် အဆင့်ခွဲ ထောက်ပံ့နည်း",
+                timing: "လစဉ်/အပတ်စဉ် ဝင်ငွေနဲ့ အသုံးစရိတ် တွက်ချက်တဲ့အချိန်",
+                doList: [
+                  "ကိုယ်တကယ် ထောက်ပံ့နိုင်တဲ့ ပမာဏကို အရင်သတ်မှတ်ပြီး ကျန်တာကို ကိုယ့်ရင်းနှီးမြှုပ်နှံမှု/အရန်ငွေအဖြစ် ခွဲထားပါ။",
+                  "ငွေတစ်ခုတည်း မဟုတ်ဘဲ အချိန်၊ အကြံဉာဏ်၊ ဂရုစိုက်မှုနဲ့ ဘယ်လိုကူညီနိုင်လဲ ခွဲကြည့်ပါ။"
+                ],
+                dontList: [
+                  "ကိုယ့်မှာ လုံးဝ မကျန်တော့တဲ့အထိ အားလုံးပေးပြီး နောက်ပိုင်း စိတ်ဓာတ်ကျတာမျိုး မလုပ်ပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီလအတွက်တော့ ဒီလောက်ပဲ ထည့်ပေးနိုင်မယ်၊ ရှေ့ဆက် အဆင်ပြေအောင် ငါလည်း ကြိုးစားနေတယ်။”"
+                ],
+                sayAvoid: [
+                  "“ငါ့ကြောင့်သာ အကုန်ဖြစ်နေတာ၊ ငါ့ဘဝတော့ ဘာမှ မကျန်တော့ဘူး။”"
+                ]
+              },
+              {
+                label: "Option 2: တာဝန်ခွဲဝေ ဆွေးနွေးနည်း",
+                timing: "အိမ်သားတွေနဲ့ အတူထိုင်ပြီး အနာဂတ်အစီအစဉ် ပြောတဲ့အချိန်",
+                doList: [
+                  "ဘယ်ကိစ္စကို ဘယ်သူက တာဝန်ယူနိုင်လဲဆိုတာ ပွင့်ပွင့်လင်းလင်း ညှိနှိုင်းပါ။",
+                  "ကိုယ့်ရည်မှန်းချက်ကိုလည်း မိသားစု သိအောင် ချပြပါ (ကိုယ်တိုးတက်မှ အိမ်ကိုလည်း ပိုကူညီနိုင်မယ်ဆိုတာ ပြပါ)။"
+                ],
+                dontList: [
+                  "ကိုယ်တစ်ယောက်တည်း အရာရာ ခေါင်းခံဖြေရှင်းရမယ်ဆိုတဲ့ အယူအဆကို တစ်ဖက်သတ် မဖိအားပေးပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ငါ ဒီလို ကြိုးစားနေတာက ကိုယ့်ဘဝအတွက်ရော မိသားစုအတွက်ပါ ခိုင်မာတဲ့ အခြေခံရအောင်ပါ။”"
+                ],
+                sayAvoid: [
+                  "“အကုန်လုံး ကိုယ့်ဘာသာ ရှာကြည့်ကြတော့။”"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "work",
+        name: "အလုပ် / စီးပွားရေး",
+        subtitle: "အလုပ်ပင်ပန်းခြင်း၊ ဝင်ငွေအတက်အကျ၊ ဆုံးဖြတ်ချက်ခက်ခဲခြင်းနဲ့ ရှေ့ဆက်လမ်းကြောင်း",
+        problems: [
+          {
+            id: "work-burnout",
+            title: "အလုပ်ပင်ပန်းလွန်းပြီး စိတ်ဓာတ်ကျ / အာရုံစိုက်မရချိန်",
+            desc: "နေ့စဉ် အလုပ်များတဲ့ကြားက ပြန်လည်အားဖြည့်ပြီး အမှားနည်းအောင် လုပ်ဆောင်နည်း",
+            options: [
+              {
+                label: "Option 1: ဦးစားပေး ၃ ခုသာ ရွေးလုပ်နည်း",
+                timing: "မနက်ခင်း အလုပ်မစခင် ဒါမှမဟုတ် အလုပ်များလွန်းတဲ့ နေ့လယ်ပိုင်း",
+                doList: [
+                  "ဒီနေ့ အမှန်တကယ် ပြီးမြောက်ဖို့ လိုတဲ့ အဓိက အလုပ် (၃) ခုကိုသာ အရင်ရွေးပါ။",
+                  "အရေးမကြီးသေးတဲ့ အလုပ်တွေကို နောက်နေ့ ဒါမှမဟုတ် အားတဲ့အချိန် ရွှေ့ထားပါ။",
+                  "ရေသောက်၊ မျက်နှာသစ်၊ ၅ မိနစ်လောက် အကြောဆန့်ပြီးမှ ပြန်စပါ။"
+                ],
+                dontList: [
+                  "ပင်ပန်းနေချိန်မှာ အရေးကြီး ဆုံးဖြတ်ချက်ကြီးတွေ (ဥပမာ - အလုပ်ထွက်တာ၊ ငွေအကြီးအကျယ် ရင်းနှီးတာ) ချက်ချင်း မချပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီနေ့ ပြီးသင့်သလောက် ပြီးသွားပြီ၊ ကျန်တာကို စနစ်တကျ ဆက်လုပ်မယ်။”"
+                ],
+                sayAvoid: [
+                  "“ငါ ဘာမှ မတော်တော့ဘူး၊ ဘယ်လိုမှ မထူးတော့ဘူး။”"
+                ]
+              },
+              {
+                label: "Option 2: ဝင်ငွေနဲ့ အချိန် ပြန်တွက်ချက်နည်း",
+                timing: "လကုန်/အပတ်ကုန် အလုပ်ရလဒ် ပြန်သုံးသပ်တဲ့အချိန်",
+                doList: [
+                  "လုပ်ရတဲ့ အချိန်/ပင်ပန်းမှုနဲ့ ရတဲ့ အကျိုးအမြတ် မျှတမှု ရှိမရှိ ချရေးကြည့်ပါ။",
+                  "ပိုကောင်းတဲ့ လမ်းကြောင်း၊ ကျွမ်းကျင်မှုအသစ် ဒါမှမဟုတ် ကိုယ်ပိုင်အစီအစဉ်အတွက် ဘာပြင်ဆင်ထားလဲ စစ်ဆေးပါ။"
+                ],
+                dontList: [
+                  "စိတ်တိုနေတဲ့အချိန်မှာ လက်ရှိအလုပ်ကို ရုတ်တရက် အပြတ်ဖြတ်ချလိုက်တာမျိုး မလုပ်ပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီအလုပ်ကနေ ငါ ဘာအတွေ့အကြုံနဲ့ အရင်းအနှီး ရနေလဲ၊ နောက်တစ်ဆင့်အတွက် ဘာပြင်ရမလဲ။”"
+                ],
+                sayAvoid: [
+                  "“ဒီအလုပ်က စိတ်ပျက်စရာချည်းပဲ” (ဖြေရှင်းချက် မပါဘဲ ညည်းတွားနေခြင်း)"
+                ]
+              }
+            ]
+          },
+          {
+            id: "work-conflict",
+            title: "အထက်လူကြီး / လုပ်ဖော်ကိုင်ဖက် / ဖောက်သည်နဲ့ အဆင်မပြေချိန်",
+            desc: "အလုပ်ခွင်နဲ့ ဆက်ဆံရေးမှာ ကိုယ့်ဂုဏ်သိက္ခာနဲ့ လုပ်ငန်းအဆင်ပြေမှု နှစ်ခုလုံး ထိန်းသိမ်းနည်း",
+            options: [
+              {
+                label: "Option 1: အချက်အလက်အခြေပြု ရှင်းလင်းနည်း",
+                timing: "ပြဿနာ ဖြစ်ပြီးပြီးချင်း ဒါမှမဟုတ် ရှင်းလင်းဖို့ လိုအပ်တဲ့အချိန်",
+                doList: [
+                  "ခံစားချက်ထက် ဖြစ်ပျက်ခဲ့တဲ့ အချက်အလက်၊ အချိန်၊ အကြောင်းရင်းကို ရှင်းရှင်းပြောပါ။",
+                  "မှားခဲ့ရင် ဝန်ခံပြီး ဘယ်လို ပြင်ဆင်မယ်ဆိုတာ ချက်ချင်း ပြောပြပါ။"
+                ],
+                dontList: [
+                  "ဖောက်သည် ဒါမှမဟုတ် လုပ်ဖော်ကိုင်ဖက်နဲ့ အပြန်အလှန် အနိုင်ယူ စကားများတာမျိုး မလုပ်ပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီနေရာမှာ လွဲချော်သွားတဲ့အတွက် တောင်းပန်ပါတယ်၊ အခု ဒီလို ပြင်ဆင်ပေးပါ့မယ်။”"
+                ],
+                sayAvoid: [
+                  "“အဲဒါ ကျွန်တော့်အမှား မဟုတ်ဘူး၊ ဟိုဘက်က မှားတာ။”"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "love",
+        name: "အချစ်ရေး",
+        subtitle: "နားလည်မှုလွဲခြင်း၊ အချိန်မပေးနိုင်ခြင်း၊ စိတ်ကောက်/စိတ်ဆိုးခြင်းနဲ့ ယုံကြည်မှုတည်ဆောက်ခြင်း",
+        problems: [
+          {
+            id: "love-quarrel",
+            title: "ချစ်သူနဲ့ စိတ်ကောက် / နားလည်မှု လွဲနေချိန်",
+            desc: "အချစ်ရေးမှာ အနိုင်ရဖို့ထက် ဆက်ဆံရေး ခိုင်မြဲဖို့ ဦးစားပေး ဖြေရှင်းနည်း",
+            options: [
+              {
+                label: "Option 1: စိတ်အေးအေးထားပြီး နားထောင်ပေးနည်း",
+                timing: "စကားများပြီးစ၊ တစ်ယောက်ယောက် စိတ်ထိခိုက်နေချိန်",
+                doList: [
+                  "ကိုယ့်ဘက်က ဘာဖြစ်ချင်လဲဆိုတာ ပြောဖို့ထက် သူ ဘာကြောင့် ဝမ်းနည်း/စိတ်ဆိုးနေလဲ အရင် နားထောင်ပါ။",
+                  "ပြဿနာကို ဖြေရှင်းပြီးရင် အဲဒီကိစ္စကို ထပ်ခါတလဲလဲ ပြန်မဖော်ပါနဲ့။"
+                ],
+                dontList: [
+                  "အလုပ်ပင်ပန်းနေတဲ့ ဒေါသကို ချစ်သူအပေါ် ပုံချတာမျိုး မလုပ်ပါနဲ့။",
+                  "စကားပြောရင်း ဖြတ်ပြောတာ၊ အပြစ်တင်စကားတွေ ဆက်တိုက်ပြောတာ ရှောင်ပါ။"
+                ],
+                sayGood: [
+                  "“မင်း စိတ်ညစ်သွားအောင် လုပ်မိတဲ့အတွက် ငါ စိတ်မကောင်းဘူး၊ ငါတို့ အတူတူ ညှိကြရအောင်။”",
+                  "“ငါ အလုပ်များနေလို့ အချိန်နည်းသွားပေမဲ့ မင်းကို အမြဲ ဂရုစိုက်ပါတယ်။”"
+                ],
+                sayAvoid: [
+                  "“မင်းက အမြဲ အဲဒီလိုပဲ စိတ်ကောက်နေတာပဲ၊ ငါလည်း ပင်ပန်းနေတယ်ဆိုတာ မမြင်ဘူးလား။”"
+                ]
+              },
+              {
+                label: "Option 2: ရှင်းလင်းတဲ့ ကတိနဲ့ အစီအစဉ် ပြောပြနည်း",
+                timing: "အခြေအနေ ပြန်တည်ငြိမ်လာချိန်",
+                doList: [
+                  "ဘယ်အချိန်မှာ အတူရှိနိုင်မယ်၊ ဘယ်လို ဂရုစိုက်ပေးမယ်ဆိုတာ လက်တွေ့ကျကျ ပြောပြပါ။",
+                  "ပြောထားတဲ့အတိုင်း လက်တွေ့ လုပ်ပြပါ။"
+                ],
+                dontList: [
+                  "မလုပ်နိုင်တဲ့ ကတိတွေကို စိတ်ပြေစေရုံသက်သက် လွယ်လွယ် မပေးပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီညတော့ အချိန်နည်းနည်း ပေးနိုင်မယ်၊ မနက်ဖြန်/နောက်ရက်ကျရင် အေးအေးဆေးဆေး အချိန်ယူပြီး စကားပြောကြမယ်။”"
+                ],
+                sayAvoid: [
+                  "“ပြီးရော ပြီးရော၊ ဘာဖြစ်ချင်လဲ ပြော။”"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "social",
+        name: "လူမှုရေး / ပတ်ဝန်းကျင်",
+        subtitle: "အိမ်နီးချင်း၊ မိတ်ဆွေ၊ အပေါင်းအသင်းနဲ့ အပြင်လူတွေနဲ့ ဆက်ဆံရေး",
+        problems: [
+          {
+            id: "social-boundary",
+            title: "ပတ်ဝန်းကျင် / အပေါင်းအသင်းကြောင့် စိတ်အနှောင့်အယှက် ဖြစ်ချိန်",
+            desc: "ရန်မဖြစ်ဘဲ ကိုယ့်စည်းနဲ့ ကိုယ် ယဉ်ကျေးပြတ်သားစွာ ရပ်တည်နည်း",
+            options: [
+              {
+                label: "Option 1: ယဉ်ကျေးပြီး ပြတ်သားတဲ့ Boundary ထားနည်း",
+                timing: "ကိုယ့်အချိန်၊ အနားယူချိန် ဒါမှမဟုတ် ကိုယ်ရေးကိုယ်တာ ထိပါးလာချိန်",
+                doList: [
+                  "လူတိုင်းကို အတင်းငြင်းဆန်တာမျိုး မဟုတ်ဘဲ ကိုယ့်အခြေအနေကို ယဉ်ကျေးစွာ ပြောပြပါ။",
+                  "အဓိပ္ပာယ်မရှိတဲ့ ကောလာဟလနဲ့ စကားများမှုတွေထဲ မပါဝင်ဘဲ ရှောင်ထွက်ပါ။"
+                ],
+                dontList: [
+                  "ပတ်ဝန်းကျင်နဲ့ တစ်ခါတည်း ရန်ငြိုးဖွဲ့ရလောက်အောင် စကားကြီးစကားကျယ် မဖြစ်စေပါနဲ့။"
+                ],
+                sayGood: [
+                  "“အခု နည်းနည်း အလုပ်များနေလို့ နောက်မှပဲ အေးဆေးဆေး ဆုံကြရအောင်နော်။”"
+                ],
+                sayAvoid: [
+                  "“ခင်ဗျားတို့ကိစ္စ ခင်ဗျားတို့ပဲ ကြည့်လုပ်၊ ကျွန်တော့်ကို လာမပြောနဲ့။”"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "money",
+        name: "ငွေကြေး / စီမံခန့်ခွဲမှု",
+        subtitle: "ဝင်ငွေ၊ အသုံးစရိတ်၊ အကြွေး/ချေးငွေနဲ့ ရည်မှန်းချက်အတွက် စုဆောင်းမှု",
+        problems: [
+          {
+            id: "money-tight",
+            title: "ငွေကြေး ကျပ်တည်းနေချိန် / အသုံးစရိတ် ထိန်းမရဖြစ်ချိန်",
+            desc: "လက်ထဲရှိ ငွေကို အကျိုးရှိဆုံး ခွဲဝေသုံးစွဲပြီး စိတ်ဖိစီးမှု လျှော့ချနည်း",
+            options: [
+              {
+                label: "Option 1: မရှိမဖြစ် (Need) နဲ့ ချင်ရဲ (Want) ခွဲသုံးနည်း",
+                timing: "ပိုက်ဆံသုံးတော့မယ့်အချိန်၊ လစဉ်/အပတ်စဉ် ဘတ်ဂျက်တွက်ချိန်",
+                doList: [
+                  "စားဝတ်နေရေး၊ အလုပ်ဆက်လုပ်ဖို့ လိုအပ်ချက်နဲ့ အရေးပေါ်အရန်ငွေကို အရင် ခွဲထားပါ။",
+                  "မလိုအပ်သေးတဲ့ ဝယ်ယူမှုတွေကို ၂၄ နာရီ စောင့်ကြည့်ပြီးမှ ဆုံးဖြတ်ပါ။"
+                ],
+                dontList: [
+                  "စိတ်ညစ်နေချိန် စိတ်ဖြေဖို့ဆိုပြီး မလိုအပ်တဲ့ ပစ္စည်းတွေ/အသုံးစရိတ်တွေ လျှောက်မသုံးပါနဲ့။"
+                ],
+                sayGood: [
+                  "“ဒီအချိန်မှာ ဒါက မဖြစ်မနေ လိုအပ်တာလား၊ ခဏစောင့်လို့ ရတာလား။”"
+                ],
+                sayAvoid: [
+                  "“ရှိတာလေး သုံးပစ်လိုက်မယ်၊ နောက်မှ ဖြစ်သလို ရှင်းမယ်။”"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mindset",
+        name: "စိတ်ဓာတ် / ဆုံးဖြတ်ချက်",
+        subtitle: "ဝေခွဲမရဖြစ်ချိန်၊ စိတ်ဓာတ်ကျချိန်နဲ့ ကိုယ့်ကိုယ်ကိုယ် ပြန်တည်ဆောက်ချိန်",
+        problems: [
+          {
+            id: "mind-stuck",
+            title: "ဘာဆက်လုပ်ရမှန်း မသိဘဲ ဝေခွဲမရ / စိတ်ပိတ်နေချိန်",
+            desc: "ရှုပ်ထွေးနေတဲ့ အတွေးတွေကို ရှင်းထုတ်ပြီး အသေးငယ်ဆုံး ခြေလှမ်းတစ်ခု စလှမ်းနည်း",
+            options: [
+              {
+                label: "Option 1: ၁၀ မိနစ် အသေးစား ခြေလှမ်းနည်း",
+                timing: "အတွေးများလွန်းပြီး ဘာမှ မလုပ်ဖြစ်ဘဲ ထိုင်နေမိချိန်",
+                doList: [
+                  "ကြီးမားတဲ့ အစီအစဉ်ကြီးကို တစ်ခါတည်း မစဉ်းစားဘဲ အခု ၁၀ မိနစ်အတွင်း လုပ်နိုင်တဲ့ အသေးဆုံးအရာ တစ်ခုကိုသာ လုပ်ပါ။",
+                  "ကိုယ့်ရဲ့ ရည်မှန်းချက် (အိမ်၊ မိသားစု၊ ကိုယ်ပိုင်အလုပ်/ဘဝ) ကို ပြန်သတိရပြီး ခြေလှမ်းတစ်လှမ်း တိုးပါ။"
+                ],
+                dontList: [
+                  "အခြားသူတွေရဲ့ ဘဝနဲ့ ကိုယ့်ဘဝကို မလိုအပ်ဘဲ နှိုင်းယှဉ်ပြီး ကိုယ့်ကိုယ်ကိုယ် မနှိမ့်ချပါနဲ့။"
+                ],
+                sayGood: [
+                  "“အားလုံးကို တစ်ပြိုင်နက် ပြီးအောင် လုပ်စရာ မလိုဘူး၊ ဒီတစ်ဆင့်ကို အရင် ကောင်းကောင်း လုပ်မယ်။”"
+                ],
+                sayAvoid: [
+                  "“ငါ အရမ်းနောက်ကျနေပြီ၊ ဘာမှ မဖြစ်နိုင်တော့ဘူး။”"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const tabsEl = document.getElementById("categoryTabs");
+    const bannerEl = document.getElementById("categoryBanner");
+    const gridEl = document.getElementById("problemsGrid");
+    const solverEl = document.getElementById("solverContainer");
+    const searchEl = document.getElementById("searchInput");
+
+    let activeCatId = DATA[0].id;
+    let selectedProblemId = null;
+    let activeOptionIndex = 0;
+
+    function renderTabs() {
+      tabsEl.innerHTML = "";
+      DATA.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (cat.id === activeCatId && !searchEl.value.trim() ? " active" : "");
+        btn.textContent = cat.name;
+        btn.onclick = () => {
+          searchEl.value = "";
+          activeCatId = cat.id;
+          selectedProblemId = null;
+          activeOptionIndex = 0;
+          renderAll();
+        };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function getMatchingProblems() {
+      const q = searchEl.value.trim().toLowerCase();
+      if (!q) {
+        const cat = DATA.find(c => c.id === activeCatId) || DATA[0];
+        return {
+          mode: "category",
+          title: cat.name,
+          subtitle: cat.subtitle,
+          items: cat.problems.map(p => ({ ...p, catName: cat.name }))
+        };
+      }
+
+      const matches = [];
+      DATA.forEach(cat => {
+        cat.problems.forEach(p => {
+          const blob = JSON.stringify(p).toLowerCase() + " " + cat.name.toLowerCase();
+          if (blob.includes(q)) {
+            matches.push({ ...p, catName: cat.name });
+          }
+        });
+      });
+
+      return {
+        mode: "search",
+        title: `"${searchEl.value.trim()}" အတွက် တွေ့ရှိသော ဖြေရှင်းနည်းများ`,
+        subtitle: `စုစုပေါင်း ပြဿနာ ${matches.length} ခု တွေ့ရှိပါတယ် — နှိပ်ပြီး ဖြေရှင်းနည်း ရွေးချယ်စရာများကို ကြည့်ပါ`,
+        items: matches
+      };
+    }
+
+    function renderSolver(items) {
+      const prob = items.find(p => p.id === selectedProblemId);
+      if (!prob) {
+        solverEl.innerHTML = "";
+        return;
+      }
+
+      if (activeOptionIndex >= prob.options.length) {
+        activeOptionIndex = 0;
+      }
+      const opt = prob.options[activeOptionIndex];
+
+      const doItems = opt.doList.map(x => `<li>${x}</li>`).join("");
+      const dontItems = opt.dontList.map(x => `<li>${x}</li>`).join("");
+      const sayGoodItems = opt.sayGood.map(x => `<div class="script-card">${x}</div>`).join("");
+      const sayAvoidItems = opt.sayAvoid.map(x => `<div class="avoid-card">${x}</div>`).join("");
+
+      const optButtons = prob.options.map((o, idx) => `
+        <button class="opt-btn ${idx === activeOptionIndex ? "active" : ""}" data-opt="${idx}">
+          ${o.label}
+        </button>
+      `).join("");
+
+      solverEl.innerHTML = `
+        <div class="solver-panel">
+          <div class="solver-header">
+            <div>
+              <div style="font-size:0.78rem;color:#7dd3fc;font-weight:600;margin-bottom:4px;">${prob.catName}</div>
+              <h3>${prob.title}</h3>
+            </div>
+            <button class="close-btn" id="closeSolverBtn">ပိတ်မယ် ✕</button>
+          </div>
+
+          <div class="option-tabs">${optButtons}</div>
+
+          <div class="detail-box">
+            <span class="block-label lbl-time">⏰ ဘယ်အချိန်မှာ ဘယ်လိုလုပ်သင့်လဲ</span>
+            <ul class="clean-list"><li>${opt.timing}</li></ul>
+
+            <span class="block-label lbl-do">✅ လုပ်သင့်သော ဖြေရှင်းနည်းများ</span>
+            <ul class="clean-list">${doItems}</ul>
+
+            <span class="block-label lbl-dont">⛔ ရှောင်သင့်သော အပြုအမူများ</span>
+            <ul class="clean-list">${dontItems}</ul>
+
+            <span class="block-label lbl-say">💬 ပြောသင့်သော စကားလုံးများ</span>
+            ${sayGoodItems}
+
+            <span class="block-label lbl-avoid-say">🚫 ရှောင်သင့်သော စကားလုံးများ</span>
+            ${sayAvoidItems}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("closeSolverBtn").onclick = () => {
+        selectedProblemId = null;
+        renderSolver(items);
+        renderGrid(items);
+      };
+
+      solverEl.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.onclick = () => {
+          activeOptionIndex = Number(btn.dataset.opt);
+          renderSolver(items);
+        };
+      });
+    }
+
+    function renderGrid(items) {
+      gridEl.innerHTML = "";
+      if (items.length === 0) {
+        gridEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ ပြဿနာ မတွေ့သေးပါ။ တခြားစကားလုံးနဲ့ ထပ်ရှာကြည့်ပါ။</div>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "problem-card" + (item.id === selectedProblemId ? " selected" : "");
+        card.innerHTML = `
+          <div>
+            <div class="problem-title">${item.title}</div>
+            <p class="problem-desc">${item.desc}</p>
+          </div>
+          <div class="pill-row">
+            <span>${item.catName}</span>
+            <span>ဖြေရှင်းနည်း ${item.options.length} မျိုး →</span>
+          </div>
+        `;
+        card.onclick = () => {
+          selectedProblemId = item.id;
+          activeOptionIndex = 0;
+          renderGrid(items);
+          renderSolver(items);
+          solverEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+        gridEl.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      renderTabs();
+      const res = getMatchingProblems();
+      bannerEl.innerHTML = `<h2>${res.title}</h2><p>${res.subtitle}</p>`;
+      renderGrid(res.items);
+      renderSolver(res.items);
+    }
+
+    searchEl.addEventListener("input", () => {
+      selectedProblemId = null;
+      activeOptionIndex = 0;
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
